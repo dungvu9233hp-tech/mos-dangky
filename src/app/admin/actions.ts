@@ -210,7 +210,8 @@ export async function adminUpdateProfile(_prev: AdminState, fd: FormData): Promi
   const parsed = profileSchema.safeParse({ ...values, consent: true });
   if (!parsed.success) return { ok: false, error: "Vui lòng kiểm tra các ô được đánh dấu.", fieldErrors: fieldErrors(parsed.error), values };
   try {
-    const { consent: _c, ...data } = parsed.data;
+    const { consent, ...data } = parsed.data;
+    void consent; // admin sửa hộ – không đổi trạng thái đồng ý của thí sinh
     await run((tx) => tx`select admin_update_profile(${uuidOf(fd, "user_id")}, ${tx.json(data)})`);
     refresh();
     return { ok: true, message: "Đã cập nhật hồ sơ thí sinh." };

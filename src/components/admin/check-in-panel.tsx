@@ -7,6 +7,10 @@ import { Alert, Badge, Button, Input } from "../ui";
 
 type Detector = { detect(src: HTMLVideoElement): Promise<{ rawValue: string }[]> };
 
+function barcodeDetector() {
+  return (window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => Detector }).BarcodeDetector;
+}
+
 export function CheckInPanel({ sessionId, rows }: { sessionId: string; rows: AdminRegRow[] }) {
   const [att, setAtt] = useState<Record<string, string | null>>(() => Object.fromEntries(rows.map((r) => [r.id, r.attendance])));
   const [q, setQ] = useState("");
@@ -42,12 +46,8 @@ export function CheckInPanel({ sessionId, rows }: { sessionId: string; rows: Adm
 
   useEffect(() => {
     if (!camera) return;
-    const BD = (window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => Detector }).BarcodeDetector;
-    if (!BD) {
-      setMsg({ ok: false, text: "Trình duyệt không hỗ trợ quét QR bằng camera. Hãy nhập mã đăng ký." });
-      setCamera(false);
-      return;
-    }
+    const BD = barcodeDetector();
+    if (!BD) return;
     let stream: MediaStream | null = null;
     let stop = false;
     let last = "";
@@ -98,7 +98,19 @@ export function CheckInPanel({ sessionId, rows }: { sessionId: string; rows: Adm
           <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Quét QR hoặc nhập mã đăng ký" aria-label="Mã đăng ký" autoFocus />
           <Button type="submit" disabled={pending}>Điểm danh</Button>
         </form>
-        <Button type="button" variant="secondary" onClick={() => setCamera((c) => !c)}>{camera ? "Tắt camera" : "Quét bằng camera"}</Button>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => {
+            if (!camera && !barcodeDetector()) {
+              setMsg({ ok: false, text: "Trình duyệt không hỗ trợ quét QR bằng camera (dùng Chrome trên Android hoặc nhập mã đăng ký)." });
+              return;
+            }
+            setCamera((c) => !c);
+          }}
+        >
+          {camera ? "Tắt camera" : "Quét bằng camera"}
+        </Button>
         {camera && <video ref={videoRef} className="w-full max-w-sm rounded border border-line md:col-span-2" muted playsInline />}
       </div>
       {msg && <Alert tone={msg.ok ? "ok" : "danger"}>{msg.text}</Alert>}

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
 import { setCapacity } from "@/app/admin/actions";
@@ -23,11 +23,14 @@ export function CapacityEditor({ id, capacity, version, taken, maxCapacity, lock
   const [pending, start] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
+  const [prev, setPrev] = useState({ capacity, version });
+  if (prev.capacity !== capacity || prev.version !== version) {
+    // trang vừa tải lại giá trị mới từ máy chủ
+    setPrev({ capacity, version });
     setCap(capacity);
     setVer(version);
     setDraft(String(capacity));
-  }, [capacity, version]);
+  }
 
   if (locked) return <span className="font-semibold tabular-nums">{capacity}</span>;
 

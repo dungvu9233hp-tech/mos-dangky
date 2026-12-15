@@ -16,11 +16,13 @@ export function useLiveSeats(sessions: PublicSession[]): Seats {
     [sessions],
   );
   const [seats, setSeats] = useState<Seats>(initial);
-  const idsKey = sessions.map((s) => s.id).join(",");
-
-  useEffect(() => {
+  const [prevInitial, setPrevInitial] = useState(initial);
+  if (prevInitial !== initial) {
+    // máy chủ vừa gửi dữ liệu mới hơn (vd. sau khi lọc) – đồng bộ lại khi render
+    setPrevInitial(initial);
     setSeats(initial);
-  }, [initial]);
+  }
+  const idsKey = sessions.map((s) => s.id).join(",");
 
   useEffect(() => {
     if (!idsKey) return;

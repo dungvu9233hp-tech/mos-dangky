@@ -41,7 +41,7 @@ export function ProfileForm({ profile, locked, next }: { profile: Profile; locke
               </Select>
             </Field>
           </div>
-          <div className="grid grid-cols-[1fr_2fr] gap-4">
+          <div className="grid grid-cols-[120px_1fr] gap-4">
             <Field label="Loại giấy tờ" htmlFor="id_type" required>
               {locked ? (
                 <>

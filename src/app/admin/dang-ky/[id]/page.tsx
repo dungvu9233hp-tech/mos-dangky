@@ -5,6 +5,7 @@ import { Alert, Badge, Card, Input, LinkButton, PageHeader, Select, Skeleton, Te
 import { ActionForm } from "@/components/admin/action-form";
 import { AdminProfileForm } from "@/components/admin/admin-profile-form";
 import { hasRole, requireRole } from "@/lib/auth";
+import { AUDIT_ACTIONS } from "@/lib/audit-labels";
 import { REG_STATUS, fmtDate, fmtDateTime, fmtMoney, fmtSessionTime } from "@/lib/format";
 import { adminRegistration, adminSessions } from "@/lib/queries/admin";
 import { cancelRegistration, moveRegistration, recordRefund, reviewPayment, saveNote } from "../../actions";
@@ -120,7 +121,7 @@ async function Content({ params }: { params: Params }) {
         {logs.length > 0 && (
           <Card title="Lịch sử thao tác">
             <ul className="space-y-1 text-sm">
-              {logs.map((l) => <li key={l.id}><span className="text-ink-2">{fmtDateTime(l.created_at)}</span> · {l.action} · {l.actor_email ?? "hệ thống"}</li>)}
+              {logs.map((l) => <li key={l.id}><span className="text-ink-2">{fmtDateTime(l.created_at)}</span> · {AUDIT_ACTIONS[l.action] ?? l.action} · {l.actor_email ?? "hệ thống"}</li>)}
             </ul>
           </Card>
         )}

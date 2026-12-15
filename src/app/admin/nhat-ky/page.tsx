@@ -4,16 +4,9 @@ import { EmptyState, PageHeader, Select, Skeleton, TableWrap, Button } from "@/c
 import { requireRole } from "@/lib/auth";
 import { fmtDateTime } from "@/lib/format";
 import { auditLogs } from "@/lib/queries/admin";
+import { AUDIT_ACTIONS as ACTIONS } from "@/lib/audit-labels";
 
-const ACTIONS: Record<string, string> = {
-  "session.capacity": "Đổi số slot", "session.status": "Đổi trạng thái ca", "session.finalize": "Chốt danh sách",
-  "session.unfinalize": "Mở khóa danh sách", "session.create": "Tạo ca thi", "session.update": "Sửa ca thi",
-  "payment.approve": "Duyệt thanh toán", "payment.reject": "Từ chối thanh toán", "payment.webhook_confirm": "Ngân hàng xác nhận",
-  "payment.refund": "Hoàn phí", "registration.admin_create": "Đăng ký hộ", "registration.move": "Chuyển ca",
-  "registration.cancel": "Hủy đăng ký", "registration.check_in": "Check-in", "profile.admin_update": "Sửa hồ sơ",
-  "role.set": "Đổi quyền", "role.bootstrap": "Cấp quyền ban đầu", "setting.update": "Đổi cấu hình",
-  "subject.create": "Thêm môn", "subject.update": "Sửa môn", "venue.create": "Thêm phòng", "venue.update": "Sửa phòng",
-};
+
 
 function summary(before: unknown, after: unknown) {
   const b = before as Record<string, unknown> | null;

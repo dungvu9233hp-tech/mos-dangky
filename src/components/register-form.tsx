@@ -62,7 +62,7 @@ export function RegisterForm({
                     {taken && <span className="ml-2 text-xs text-ink-2">Bạn đã có đăng ký môn này</span>}
                   </span>
                 </span>
-                <span className="font-semibold tabular-nums">{fmtMoney(s.fee)}</span>
+                <span className="font-semibold whitespace-nowrap tabular-nums">{fmtMoney(s.fee)}</span>
               </label>
             );
           })}

@@ -379,7 +379,7 @@ describe("tài khoản, cấu hình, email", () => {
     await sql`update email_outbox set status = 'sent'`;
     await sql`select enqueue_email('a@sis.hust.edu.vn', 'confirmed', '{}')`;
     await sql`select enqueue_email('b@sis.hust.edu.vn', 'confirmed', '{}')`;
-    const batch = await sql`select * from claim_emails(10)`;
+    const batch = [...(await sql`select * from claim_emails(10)`)].sort((a, b) => Number(a.id) - Number(b.id));
     expect(batch).toHaveLength(2);
     expect(await sql`select * from claim_emails(10)`).toHaveLength(0);
     await sql`select finish_email(${batch[0].id}, true, null)`;
