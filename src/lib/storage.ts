@@ -35,7 +35,7 @@ export async function saveReceipt(userId: string, file: File): Promise<string> {
   const key = `${userId}/${randomUUID()}.${TYPES[type]}`;
 
   if (env().STORAGE_DRIVER === "local") {
-    const full = path.join(process.cwd(), env().LOCAL_DATA_DIR, "uploads", key);
+    const full = path.join(/*turbopackIgnore: true*/ process.cwd(), env().LOCAL_DATA_DIR, "uploads", key);
     await mkdir(path.dirname(full), { recursive: true });
     await writeFile(full, buf);
     return key;
@@ -49,7 +49,7 @@ export async function saveReceipt(userId: string, file: File): Promise<string> {
 export async function openReceipt(key: string): Promise<{ redirect: string } | { body: Uint8Array; type: string }> {
   if (!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp|pdf)$/.test(key)) throw new AppError("NOT_FOUND");
   if (env().STORAGE_DRIVER === "local") {
-    const body = new Uint8Array(await readFile(path.join(process.cwd(), env().LOCAL_DATA_DIR, "uploads", key)));
+    const body = new Uint8Array(await readFile(path.join(/*turbopackIgnore: true*/ process.cwd(), env().LOCAL_DATA_DIR, "uploads", key)));
     return { body, type: sniffType(body) ?? "application/octet-stream" };
   }
   const { data, error } = await supabaseAdmin().storage.from(BUCKET).createSignedUrl(key, 300);

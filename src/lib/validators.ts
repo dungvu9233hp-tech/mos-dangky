@@ -10,7 +10,9 @@ export const profileSchema = z
     dob: isoDate,
     gender: z.enum(["male", "female"], { message: "Chọn giới tính" }),
     id_type: z.enum(["cccd", "passport"]),
-    id_number: trimmed.transform((v) => v.replace(/\s/g, "").toUpperCase()),
+    id_number: trimmed
+      .transform((v) => v.replace(/\s/g, "").toUpperCase())
+      .pipe(z.string().regex(/^(\d{12}|[A-Z0-9]{6,12})$/, "CCCD gồm đúng 12 chữ số")),
     id_issued_date: isoDate.optional().or(z.literal("")).transform((v) => v || ""),
     id_issued_place: optionalText,
     phone: trimmed
@@ -19,7 +21,7 @@ export const profileSchema = z
     student_code: trimmed.regex(/^\d{6,10}$/, "MSSV gồm 6–10 chữ số"),
     school: optionalText,
     class_name: optionalText,
-    consent: z.boolean(),
+    consent: z.boolean().refine((v) => v, "Bạn cần đồng ý để tiếp tục"),
   })
   .superRefine((v, ctx) => {
     if (v.id_type === "cccd" && !/^\d{12}$/.test(v.id_number)) {
@@ -27,9 +29,6 @@ export const profileSchema = z
     }
     if (v.id_type === "passport" && !/^[A-Z0-9]{6,12}$/.test(v.id_number)) {
       ctx.addIssue({ code: "custom", path: ["id_number"], message: "Số hộ chiếu không hợp lệ" });
-    }
-    if (!v.consent) {
-      ctx.addIssue({ code: "custom", path: ["consent"], message: "Bạn cần đồng ý để tiếp tục" });
     }
   });
 

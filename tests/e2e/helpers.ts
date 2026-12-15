@@ -25,13 +25,13 @@ export async function logout(page: Page) {
 let cccd = 0;
 export async function fillProfile(page: Page, opts: { name?: string } = {}) {
   await page.goto("/ho-so");
-  await page.getByLabel("Họ và tên").fill(opts.name ?? "Nguyễn Văn Test");
-  await page.getByLabel("Ngày sinh").fill("2004-05-06");
-  await page.getByLabel("Giới tính").selectOption("male");
+  await page.locator("#full_name").fill(opts.name ?? "Nguyễn Văn Test");
+  await page.locator("#dob").fill("2004-05-06");
+  await page.locator("#gender").selectOption("male");
   const id = String(10 ** 11 + Date.now() % 10 ** 9 * 100 + cccd++).slice(0, 12).padStart(12, "0");
-  await page.getByLabel("Số CCCD/Hộ chiếu").fill(id);
-  await page.getByLabel("Số điện thoại").fill("0912345678");
-  await page.getByLabel("MSSV").fill("20225" + String(100 + cccd));
+  await page.locator("#id_number").fill(id);
+  await page.locator("#phone").fill("0912345678");
+  await page.locator("#student_code").fill("20225" + String(100 + cccd));
   await page.getByLabel(/Tôi đồng ý/).check();
   await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
   await expect(page.getByText("Đã lưu hồ sơ")).toBeVisible();
