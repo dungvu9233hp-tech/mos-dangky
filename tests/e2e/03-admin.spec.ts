@@ -227,7 +227,7 @@ test("cấu hình thông báo & tài khoản quản trị", async ({ page }) => 
   const card = page.locator("section", { hasText: "Thông báo trang chủ" });
   await card.getByLabel("Nội dung thông báo").fill("Lịch thi đợt 2 đã có!");
   await card.getByRole("button", { name: "Lưu" }).click();
-  await expect(card.getByText("Đã lưu cấu hình.")).toBeVisible();
+  await expect(page.getByText("Đã lưu cấu hình.")).toBeVisible();
   await page.goto("/");
   await expect(page.getByText("Lịch thi đợt 2 đã có!")).toBeVisible();
 

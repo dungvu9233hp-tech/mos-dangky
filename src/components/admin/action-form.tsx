@@ -4,7 +4,7 @@ import type { AdminState } from "@/app/admin/actions";
 import { Alert, Button } from "../ui";
 import { toast } from "./toaster";
 
-/** Form nhỏ gọi một server action quản trị và hiện kết quả ngay bên dưới. */
+/** Form nhỏ gọi một server action quản trị: lỗi hiện ngay dưới form, thành công hiện thông báo nổi. */
 export function ActionForm({
   action,
   children,
@@ -37,11 +37,6 @@ export function ActionForm({
       {state.error && (
         <div className={inline ? "basis-full" : undefined}>
           <Alert tone="danger">{state.error}</Alert>
-        </div>
-      )}
-      {state.ok && state.message && (
-        <div className={inline ? "basis-full" : undefined}>
-          <Alert tone="ok">{state.message}</Alert>
         </div>
       )}
     </form>
