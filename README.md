@@ -37,6 +37,14 @@ Trình duyệt ──HTTPS──▶ Next.js trên Vercel ──Postgres (pooler 
 - Server Next.js kết nối Postgres trực tiếp qua pooler và chạy truy vấn của người dùng với `set local role authenticated` + JWT claims – giống hệt khi gọi qua Supabase API, nên **RLS và kiểm tra quyền trong hàm SQL luôn áp dụng**. Người dùng chỉ được `SELECT` theo chính sách; không ai ghi trực tiếp vào bảng.
 - Email dùng mẫu *transactional outbox*: hàm SQL ghi email vào bảng `email_outbox` trong cùng giao dịch; server gửi sau khi phản hồi (`after()`) và cron dọn phần còn lại.
 
+## Demo nhanh bằng GitHub Codespaces (không cần cài gì)
+
+Trên trang repo GitHub: **Code → Codespaces → Create codespace on main**. Lần đầu mất khoảng 3–5 phút để cài PostgreSQL, dựng dữ liệu mẫu và build; xong sẽ có cổng **3000** trong tab **PORTS**.
+
+- Chế độ demo: đăng nhập chỉ cần gõ email (thí sinh: `…@sis.hust.edu.vn`; quản trị: `admin@hust.edu.vn` → `/admin`). Email không gửi thật.
+- Chia sẻ link: tab PORTS → chuột phải cổng 3000 → **Port Visibility → Public**, rồi copy địa chỉ `https://…-3000.app.github.dev`.
+- Codespace ngủ sau 30 phút không dùng; tài khoản cá nhân được miễn phí khoảng 60 giờ/tháng (máy 2 nhân). Không dùng để thu lệ phí thật.
+
 ## Chạy trên máy
 
 Yêu cầu: Node.js 20+, PostgreSQL 15+ (chỉ cần các lệnh `initdb/pg_ctl/psql`, không cần Docker).
