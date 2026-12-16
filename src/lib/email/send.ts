@@ -7,6 +7,11 @@ import type { RenderedEmail } from "./templates";
 export async function sendEmail(to: string, mail: RenderedEmail): Promise<void> {
   const e = env();
   if (e.EMAIL_DRIVER === "log") {
+    if (process.env.VERCEL) {
+      // Trên Vercel không ghi file được: in email ra Runtime Logs để xem khi demo
+      console.log(`[email:log] to=${to} | ${mail.subject}\n${mail.text}`);
+      return;
+    }
     const dir = path.join(/*turbopackIgnore: true*/ process.cwd(), e.LOCAL_DATA_DIR);
     await mkdir(dir, { recursive: true });
     await appendFile(
