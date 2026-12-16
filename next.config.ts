@@ -5,7 +5,11 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   experimental: {
     authInterrupts: true,
-    serverActions: { bodySizeLimit: "6mb" }, // ảnh biên lai tối đa 5 MB
+    serverActions: {
+      bodySizeLimit: "6mb", // ảnh biên lai tối đa 5 MB
+      // Demo trên GitHub Codespaces chạy sau proxy *.app.github.dev – chỉ bật khi build trong Codespaces
+      ...(process.env.CODESPACES === "true" ? { allowedOrigins: ["*.app.github.dev", "localhost:3000"] } : {}),
+    },
   },
   serverExternalPackages: ["@react-pdf/renderer", "exceljs"],
   outputFileTracingIncludes: {
