@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { withUser } from "@/lib/db";
@@ -8,7 +9,10 @@ import { env } from "@/lib/env";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const next = safeNext(url.searchParams.get("next"), "/");
+  // link đăng nhập qua email không mang ?next – lấy từ cookie lưu lúc gửi mã
+  const jar = await cookies();
+  const next = safeNext(url.searchParams.get("next") ?? jar.get("mos_next")?.value, "/");
+  jar.delete("mos_next");
   const base = env().APP_URL;
   if (!code) return NextResponse.redirect(`${base}/dang-nhap?error=OAUTH`);
 

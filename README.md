@@ -80,6 +80,7 @@ Nếu dùng Supabase CLI thay cho Postgres cục bộ: `supabase start` rồi `s
 npm run test:unit   # hàm tiện ích, email, Excel, PDF
 npm run test:db     # 38 test nghiệp vụ trên Postgres thật (đồng thời, RLS, chốt danh sách, danh sách chờ, webhook…)
 npm run test:e2e    # build + 23 kịch bản trình duyệt (Playwright; CHROME_PATH nếu Chrome không ở /usr/bin/google-chrome)
+npx playwright test -c playwright.auth.config.ts   # đăng nhập bằng mã email với Supabase Auth giả lập
 npm run lint && npm run typecheck
 ```
 
@@ -115,7 +116,20 @@ npm run lint && npm run typecheck
    begin; set local role authenticated; update sessions set capacity = 999; rollback;
    ```
 
-### 2. Đăng nhập Microsoft (Azure / Entra ID)
+### 2a. Đăng nhập bằng mã gửi về email trường (`LOGIN_METHODS` có `email`)
+
+Sinh viên nhập email trường → nhận mã (kèm link) → nhập mã là vào. Hệ thống chỉ gửi mã cho email thuộc tên miền cho phép.
+
+1. **SMTP riêng (bắt buộc)**: dịch vụ gửi mặc định của Supabase chỉ gửi tới thành viên team project và rất ít email/giờ. Supabase → *Authentication → Emails → SMTP Settings* → bật **Custom SMTP**. Cách đơn giản cho CLB là Gmail của CLB:
+   - Bật xác minh 2 bước cho Gmail, tạo **App password** tại myaccount.google.com/apppasswords.
+   - Host `smtp.gmail.com`, Port `465`, Username = địa chỉ Gmail, Password = app password (16 ký tự), Sender email = địa chỉ Gmail, Sender name = tên CLB.
+2. *Authentication → Emails → Templates*: sửa cả **Confirm signup** và **Magic Link** để email có mã, ví dụ:
+   - Subject: `Mã đăng nhập Đăng ký thi MOS`
+   - Body: `<h2>Mã đăng nhập: {{ .Token }}</h2><p>Nhập mã này trên trang đăng nhập, hoặc <a href="{{ .ConfirmationURL }}">bấm vào đây để đăng nhập</a>. Mã có hiệu lực 1 giờ.</p>`
+3. *Authentication → Rate Limits*: tăng **Rate limit for sending emails** (mặc định 30/giờ) lên khoảng 100–200 vào đợt mở đăng ký.
+4. *Authentication → URL Configuration*: Redirect URLs có `https://<APP_URL>/auth/callback`.
+
+### 2b. Đăng nhập Microsoft (Azure / Entra ID, `LOGIN_METHODS` có `microsoft`)
 
 1. Tạo *App registration* (Microsoft Entra ID). Redirect URI (Web): `https://<project-ref>.supabase.co/auth/v1/callback`. Tạo *client secret*.
    - Nếu được bộ phận CNTT của trường cho phép, đăng ký app **trong tenant HUST** và điền *Azure Tenant URL* = `https://login.microsoftonline.com/<tenant-id>` để chỉ tài khoản trường đăng nhập được.
@@ -129,6 +143,7 @@ npm run lint && npm run typecheck
 2. Khai báo biến môi trường theo `.env.example`:
    - `DATABASE_URL`: Supabase → *Connect* → **Transaction pooler** (cổng **6543**).
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (anon/publishable key), `SUPABASE_SERVICE_ROLE_KEY` (service_role/secret key – **chỉ** đặt ở Vercel, không bao giờ đưa vào mã phía trình duyệt).
+   - `LOGIN_METHODS`: `email` (chỉ mã email), `microsoft` hoặc `email,microsoft`.
    - `APP_URL`, `QR_HMAC_SECRET` (`openssl rand -hex 32`), `CRON_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `PAYMENT_WEBHOOK_API_KEY` (nếu dùng SePay).
    - **Không** đặt `AUTH_MODE=dev` trên Vercel.
 3. `vercel.json` đặt máy chủ ở Singapore (`sin1`, gần Supabase) và cron hằng ngày 18:00 giờ VN gửi email nhắc thi ngày mai.
@@ -177,3 +192,7 @@ tests/db, tests/e2e    kiểm thử cơ sở dữ liệu và trình duyệt
 - Chưa có giới hạn tần suất (rate limit) ở tầng ứng dụng; khi mở đăng ký đông người, bật **Vercel Firewall / BotID** cho trang đăng ký nếu thấy bị spam.
 - Logo trong header là ký hiệu tạm; thay bằng logo chính thức của Trường/CLB trong `src/components/brand.tsx` (đặt tệp ở `public/brand/`). Mã màu đỏ tạm ở `src/app/globals.css`.
 - Font Be Vietnam Pro (SIL Open Font License) đóng gói sẵn trong `src/assets/fonts/`.
+
+## Tự kiểm tra sau khi triển khai
+
+Mở `https://<APP_URL>/api/health?key=<CRON_SECRET>`: trang báo biến môi trường, kết nối cơ sở dữ liệu, migration và phân quyền có đúng không (không hiện mật khẩu hay khóa). `"ok": true` là cấu hình đã đúng.

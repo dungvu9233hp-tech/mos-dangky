@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { io } from "next/cache";
 import { forbidden, redirect } from "next/navigation";
 import { jwtVerify, SignJWT } from "jose";
 import { env } from "./env";
@@ -57,6 +58,8 @@ export async function signDevSession(claims: DbClaims): Promise<string> {
 
 /** JWT claims đã xác minh của người đang đăng nhập (hoặc null). */
 export const getClaims = cache(async (): Promise<DbClaims | null> => {
+  // kiểm tra hạn token dùng thời gian hiện tại: chỉ chạy lúc có request thật
+  await io();
   if (env().AUTH_MODE === "dev") {
     const token = (await cookies()).get(DEV_COOKIE)?.value;
     if (!token) return null;

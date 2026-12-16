@@ -7,6 +7,7 @@ import { getViewer } from "@/lib/auth";
 import { safeNext } from "@/lib/safe-next";
 import { ERROR_MESSAGES } from "@/lib/errors";
 import { devLogin, signInWithMicrosoft } from "./actions";
+import { CodeLogin } from "@/components/code-login";
 
 export const metadata: Metadata = { title: "Đăng nhập" };
 
@@ -29,13 +30,16 @@ async function LoginBox({ searchParams }: { searchParams: SP }) {
   if (await getViewer()) redirect(next);
   const error = sp.error === "NOT_HUST" ? ERROR_MESSAGES.NOT_HUST : sp.error ? "Đăng nhập không thành công, vui lòng thử lại." : null;
   const dev = env().AUTH_MODE === "dev";
+  const methods = env().LOGIN_METHODS;
 
   return (
     <Card>
       <div className="space-y-4">
         <p className="text-sm text-ink-2">
-          Chỉ sinh viên Đại học Bách khoa Hà Nội được đăng ký. Dùng tài khoản Microsoft của trường (email
-          @sis.hust.edu.vn).
+          Chỉ sinh viên Đại học Bách khoa Hà Nội được đăng ký.{" "}
+          {dev || methods.includes("email")
+            ? "Nhập email trường (@sis.hust.edu.vn) để nhận mã đăng nhập."
+            : "Dùng tài khoản Microsoft của trường (email @sis.hust.edu.vn)."}
         </p>
         {error && <Alert tone="danger">{error}</Alert>}
         {dev ? (
@@ -53,12 +57,24 @@ async function LoginBox({ searchParams }: { searchParams: SP }) {
             <Button type="submit" className="w-full">Đăng nhập (dev)</Button>
           </form>
         ) : (
-          <form action={signInWithMicrosoft}>
-            <input type="hidden" name="next" value={next} />
-            <Button type="submit" variant="secondary" size="lg" className="w-full">
-              <MicrosoftIcon /> Đăng nhập bằng Microsoft (email trường)
-            </Button>
-          </form>
+          <div className="space-y-4">
+            {methods.includes("email") && <CodeLogin next={next} />}
+            {methods.includes("email") && methods.includes("microsoft") && (
+              <div className="flex items-center gap-3 text-xs text-ink-2">
+                <span className="h-px flex-1 bg-line" />
+                hoặc
+                <span className="h-px flex-1 bg-line" />
+              </div>
+            )}
+            {methods.includes("microsoft") && (
+              <form action={signInWithMicrosoft}>
+                <input type="hidden" name="next" value={next} />
+                <Button type="submit" variant="secondary" size="lg" className="w-full">
+                  <MicrosoftIcon /> Đăng nhập bằng Microsoft (email trường)
+                </Button>
+              </form>
+            )}
+          </div>
         )}
       </div>
     </Card>
