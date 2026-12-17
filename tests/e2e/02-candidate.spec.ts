@@ -1,3 +1,5 @@
+import { statSync } from "node:fs";
+import { crc32, deflateSync } from "node:zlib";
 import { expect, test, type Page } from "@playwright/test";
 import { fillProfile, login, logout, outbox, sql, uniqueEmail } from "./helpers";
 
@@ -6,6 +8,38 @@ const PNG = Buffer.from(
   "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000100e221bc330000000049454e44ae426082",
   "hex",
 );
+
+/** PNG RGB w×h có nhiễu (khó nén) – mô phỏng ảnh chụp biên lai dung lượng lớn. */
+function noisyPng(w: number, h: number): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const td = Buffer.concat([Buffer.from(type, "ascii"), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(td));
+    return Buffer.concat([len, td, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 2; // RGB
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  let seed = 12345;
+  for (let y = 0; y < h; y++) {
+    const row = y * (w * 3 + 1);
+    for (let i = 1; i <= w * 3; i++) {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      raw[row + i] = ((i * 7 + y * 3) & 0xff) ^ (seed >> 16) & 0x3f;
+    }
+  }
+  return Buffer.concat([
+    Buffer.from("89504e470d0a1a0a", "hex"),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(raw, { level: 1 })),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
 
 async function sessionIdBy(startHourVN: string, subjectCode: string): Promise<string> {
   const [r] = await sql`
@@ -91,6 +125,24 @@ test("tệp biên lai giả mạo bị từ chối", async ({ page }) => {
   await page.getByLabel("Ảnh biên lai").setInputFiles({ name: "virus.png", mimeType: "image/png", buffer: Buffer.from("MZ not an image") });
   await page.getByRole("button", { name: "Gửi biên lai" }).click();
   await expect(page.getByText("Chỉ chấp nhận ảnh JPG, PNG, WEBP hoặc PDF.")).toBeVisible();
+});
+
+test("ảnh biên lai lớn (> 5 MB) được tự nén trên trình duyệt rồi mới gửi", async ({ page }) => {
+  const big = noisyPng(3000, 2400);
+  expect(big.length).toBeGreaterThan(5 * 1024 * 1024); // bản gốc vượt giới hạn 5 MB của server
+  await login(page, uniqueEmail());
+  await fillProfile(page);
+  const sid = await sessionIdBy("09:30", "PPT-365");
+  const regId = await register(page, sid, "PowerPoint 365 Apps");
+  await page.getByLabel("Ảnh biên lai").setInputFiles({ name: "IMG_2041.PNG", mimeType: "image/png", buffer: big });
+  await expect(page.getByTestId("receipt-compressed")).toContainText(/Đã nén .*MB → .*(KB|MB)/);
+  await page.getByRole("button", { name: "Gửi biên lai" }).click();
+  await expect(page.getByText("Đã nhận biên lai – chờ CLB xác nhận")).toBeVisible();
+  const [pay] = await sql`select receipt_path from payments where registration_id = ${regId}`;
+  expect(pay.receipt_path).toMatch(/\.jpg$/);
+  const size = statSync(`.data/uploads/${pay.receipt_path}`).size;
+  expect(size).toBeLessThan(big.length / 4);
+  expect(size).toBeLessThan(5 * 1024 * 1024);
 });
 
 test("tự hủy khi đang giữ chỗ trả slot ngay", async ({ page }) => {
