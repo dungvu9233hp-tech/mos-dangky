@@ -97,7 +97,9 @@ declare
 begin
   loop
     v_code := '';
-    v_bytes := gen_random_bytes(6);
+    -- 6 byte đầu của UUID v4 là ngẫu nhiên; gen_random_uuid() có sẵn trong Postgres,
+    -- không phụ thuộc pgcrypto (Supabase đặt pgcrypto ở schema extensions).
+    v_bytes := substring(uuid_send(gen_random_uuid()) from 1 for 6);
     for i in 0..5 loop
       v_code := v_code || substr(v_alphabet, (get_byte(v_bytes, i) % 32) + 1, 1);
     end loop;
