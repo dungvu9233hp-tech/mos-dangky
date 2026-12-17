@@ -1,6 +1,6 @@
 "use server";
 import { randomUUID } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { env } from "@/lib/env";
 import { db, withUser } from "@/lib/db";
@@ -117,4 +117,42 @@ export async function verifyLoginCode(_prev: CodeLoginState, formData: FormData)
     return { step: "email", email, error: code === "NOT_HUST" ? "Email không thuộc tên miền được phép." : "Không tạo được hồ sơ, vui lòng thử lại." };
   }
   redirect(consent ? next : `/ho-so?next=${encodeURIComponent(next)}`);
+}
+
+// ---------------------------------------------------------------- đăng nhập bằng mật khẩu
+// Tạo tài khoản / đăng nhập gọi Supabase trực tiếp từ trình duyệt (để Supabase giới hạn theo IP từng sinh viên);
+// máy chủ chỉ kiểm tra tên miền trước và hoàn tất hồ sơ sau.
+
+export async function checkSignupEmail(email: string): Promise<{ ok: boolean; error?: string }> {
+  const e = email.trim().toLowerCase();
+  if (!EMAIL_RE.test(e)) return { ok: false, error: "Email không hợp lệ." };
+  const [{ ok }] = await db()`select email_domain_allowed(${e}) as ok`;
+  return ok
+    ? { ok: true }
+    : { ok: false, error: "Hệ thống chỉ dành cho sinh viên Đại học Bách khoa Hà Nội. Vui lòng dùng email trường (@sis.hust.edu.vn)." };
+}
+
+/** Gọi sau khi trình duyệt đã đăng nhập Supabase: tạo/kiểm tra hồ sơ, ghi IP, trả về trang cần chuyển tới. */
+export async function finishPasswordLogin(nextPath: string): Promise<{ ok: boolean; target?: string; error?: string }> {
+  const next = safeNext(nextPath, "/");
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase.auth.getClaims();
+  const c = data?.claims;
+  if (!c?.sub || !c.email) return { ok: false, error: "Phiên đăng nhập không hợp lệ, vui lòng thử lại." };
+  const h = await headers();
+  const ip = (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "").trim();
+  const ua = h.get("user-agent") ?? "";
+  try {
+    const claims = { sub: c.sub, email: String(c.email), user_metadata: (c.user_metadata as Record<string, unknown>) ?? {} };
+    const consent = await withUser(claims, async (tx) => {
+      const [p] = await tx`select consent_at from ensure_profile()`;
+      await tx`select record_login(${ip}, ${ua})`;
+      return p.consent_at;
+    });
+    return { ok: true, target: consent ? next : `/ho-so?next=${encodeURIComponent(next)}` };
+  } catch (e) {
+    await supabase.auth.signOut();
+    const code = (e as { message?: string }).message;
+    return { ok: false, error: code === "NOT_HUST" ? "Email không thuộc tên miền được phép." : "Không tạo được hồ sơ, vui lòng thử lại." };
+  }
 }

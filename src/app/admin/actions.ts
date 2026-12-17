@@ -338,3 +338,47 @@ export async function saveSetting(_prev: AdminState, fd: FormData): Promise<Admi
     return toActionError(e);
   }
 }
+
+// ---------------------------------------------------------------- tài khoản thí sinh (đăng nhập mật khẩu)
+
+function tempPassword(): string {
+  const alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz";
+  const bytes = crypto.getRandomValues(new Uint8Array(10));
+  const s = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+  return `Mos-${s.slice(0, 5)}-${s.slice(5)}`;
+}
+
+/** Cấp mật khẩu tạm cho thí sinh quên mật khẩu (hiện một lần cho admin đọc cho thí sinh). */
+export async function resetCandidatePassword(_prev: AdminState, fd: FormData): Promise<AdminState> {
+  try {
+    const userId = uuidOf(fd, "user_id");
+    if (env().AUTH_MODE !== "supabase") throw new AppError("INVALID_STATE");
+    await run((tx) => tx`select admin_authorize_password_reset(${userId})`);
+    const password = tempPassword();
+    const { supabaseAdmin } = await import("@/lib/supabase/admin");
+    const { error } = await supabaseAdmin().auth.admin.updateUserById(userId, { password, email_confirm: true });
+    if (error) throw error;
+    return { ok: true, data: { password }, message: "Đã cấp mật khẩu tạm." };
+  } catch (e) {
+    return toActionError(e);
+  }
+}
+
+/** Thu hồi tài khoản bị người khác dùng email (chủ thật xuất trình thẻ SV). */
+export async function revokeCandidateAccount(_prev: AdminState, fd: FormData): Promise<AdminState> {
+  try {
+    const userId = uuidOf(fd, "user_id");
+    await run((tx) => tx`select admin_prepare_revoke(${userId}, ${str(fd, "reason")})`);
+    if (env().AUTH_MODE === "supabase") {
+      const { supabaseAdmin } = await import("@/lib/supabase/admin");
+      const { error } = await supabaseAdmin().auth.admin.deleteUser(userId);
+      if (error) throw error;
+    } else {
+      const { db } = await import("@/lib/db");
+      await db()`delete from auth.users where id = ${userId}`;
+    }
+  } catch (e) {
+    return toActionError(e);
+  }
+  redirect("/admin/tai-khoan-thi-sinh?revoked=1");
+}

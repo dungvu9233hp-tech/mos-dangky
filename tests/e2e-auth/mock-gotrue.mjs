@@ -8,7 +8,7 @@ const PORT = Number(process.env.MOCK_GOTRUE_PORT ?? 54400);
 const SECRET = new TextEncoder().encode("mock-gotrue-jwt-secret-0123456789abcdef");
 const sql = postgres(process.env.DATABASE_URL ?? "postgres://postgres@127.0.0.1:54329/mos", { max: 2, onnotice: () => {} });
 
-const users = new Map(); // email -> {id}
+const users = new Map(); // email -> {id, password}
 const pending = new Map(); // email -> {code, challenge, method}
 const authCodes = new Map(); // auth_code -> {email, challenge}
 const outbox = []; // email đã "gửi"
@@ -38,8 +38,20 @@ async function session(email) {
   return { access_token, token_type: "bearer", expires_in: 3600, expires_at: now + 3600, refresh_token: randomUUID(), user };
 }
 
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "*",
+  "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
+};
+
+async function userFromToken(req) {
+  const token = (req.headers.authorization ?? "").replace(/^Bearer /, "");
+  const { payload } = await jwtVerify(token, SECRET);
+  return payload;
+}
+
 function send(res, status, body) {
-  res.writeHead(status, { "Content-Type": "application/json" });
+  res.writeHead(status, { "Content-Type": "application/json", ...CORS });
   res.end(body === undefined ? "" : JSON.stringify(body));
 }
 
@@ -49,6 +61,46 @@ const server = http.createServer(async (req, res) => {
   for await (const c of req) raw += c;
   const body = raw ? JSON.parse(raw) : {};
   try {
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, CORS);
+      return res.end();
+    }
+    if (url.pathname === "/auth/v1/signup" && req.method === "POST") {
+      if (users.get(body.email)?.password) return send(res, 422, { code: 422, error_code: "user_already_exists", msg: "User already registered" });
+      if ((body.password ?? "").length < 6) return send(res, 422, { code: 422, error_code: "weak_password", msg: "weak" });
+      const u = await userFor(body.email);
+      u.password = body.password;
+      return send(res, 200, await session(body.email));
+    }
+    if (url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {
+      const u = users.get(body.email);
+      if (!u || u.password !== body.password) return send(res, 400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" });
+      return send(res, 200, await session(body.email));
+    }
+    if (url.pathname === "/auth/v1/user" && req.method === "PUT") {
+      const p = await userFromToken(req);
+      const u = users.get(p.email);
+      if (body.password) u.password = body.password;
+      return send(res, 200, { id: u.id, email: p.email, aud: "authenticated", role: "authenticated", user_metadata: {}, app_metadata: {} });
+    }
+    const adminUser = /^\/auth\/v1\/admin\/users\/([0-9a-f-]{36})$/.exec(url.pathname);
+    if (adminUser) {
+      const entry = [...users.values()].find((x) => x.id === adminUser[1]);
+      if (req.method === "GET") {
+        if (!entry) return send(res, 404, { code: 404, error_code: "user_not_found", msg: "not found" });
+        return send(res, 200, { id: entry.id, email: entry.email, aud: "authenticated", user_metadata: {}, app_metadata: {} });
+      }
+      if (req.method === "PUT") {
+        if (!entry) return send(res, 404, { code: 404, error_code: "user_not_found", msg: "not found" });
+        if (body.password) entry.password = body.password;
+        return send(res, 200, { id: entry.id, email: entry.email, aud: "authenticated", user_metadata: {}, app_metadata: {} });
+      }
+      if (req.method === "DELETE") {
+        if (entry) users.delete(entry.email);
+        await sql`delete from auth.users where id = ${adminUser[1]}`;
+        return send(res, 200, {});
+      }
+    }
     if (url.pathname === "/auth/v1/otp" && req.method === "POST") {
       if (body.email.startsWith("ratelimit")) return send(res, 429, { code: 429, error_code: "over_email_send_rate_limit", msg: "email rate limit exceeded" });
       const code = String(100000 + Math.floor(Math.random() * 899999));

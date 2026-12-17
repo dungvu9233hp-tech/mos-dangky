@@ -91,7 +91,7 @@ npm run lint && npm run typecheck
 1. Tạo project, region **Southeast Asia (Singapore)**.
 2. Chạy migration (chọn một cách):
    - Supabase CLI: `supabase link --project-ref <ref>` rồi `supabase db push`.
-   - Hoặc mở **SQL Editor**, chạy lần lượt 3 file trong `supabase/migrations/`.
+   - Hoặc mở **SQL Editor**, chạy lần lượt **4 file** trong `supabase/migrations/` (theo thứ tự tên).
    
    **Không** chạy `supabase/seed.sql` trên production (đó là dữ liệu mẫu). Môn thi, phòng thi, ca thi tạo trong trang quản trị.
 3. Đặt email quản trị cấp cao đầu tiên (người này đăng nhập lần đầu sẽ tự có quyền):
@@ -116,7 +116,21 @@ npm run lint && npm run typecheck
    begin; set local role authenticated; update sessions set capacity = 999; rollback;
    ```
 
-### 2a. Đăng nhập bằng mã gửi về email trường (`LOGIN_METHODS` có `email`)
+### 2. Đăng nhập bằng email trường + mật khẩu (mặc định, `LOGIN_METHODS=password`)
+
+Không cần SMTP. Sinh viên tự tạo tài khoản bằng email trường (chỉ nhận tên miền cho phép) và mật khẩu ≥ 8 ký tự.
+
+1. Supabase → *Authentication → Sign In / Providers → Email*: bật **Email**, **tắt "Confirm email"** (nếu bật, Supabase sẽ cố gửi email xác nhận và người dùng không đăng nhập được khi chưa có SMTP).
+2. *Authentication → URL Configuration*: **Site URL** = APP_URL.
+
+Chống dùng email của người khác (vì không xác minh hộp thư):
+- Hồ sơ yêu cầu MSSV + CCCD/CMND và cam kết thông tin; danh sách gửi IIG đối chiếu CCCD tại phòng thi.
+- **Quản trị → Tài khoản thí sinh**:
+  - *Cấp mật khẩu tạm* cho người quên mật khẩu (sau khi kiểm tra thẻ SV); thí sinh đổi lại ở trang Hồ sơ.
+  - *Thu hồi tài khoản* khi chủ thật của email xuất trình thẻ SV: xóa tài khoản và hồ sơ (ghi nhật ký), chủ thật tạo lại được ngay. Không thu hồi được tài khoản đã có đăng ký chờ duyệt/đã thanh toán – hủy/hoàn những đăng ký đó trước.
+  - *Tài khoản nghi vấn*: các địa chỉ IP tạo từ 3 tài khoản trở lên.
+
+### 2a. (Tùy chọn) Đăng nhập bằng mã gửi về email trường (`LOGIN_METHODS` có `email`)
 
 Sinh viên nhập email trường → nhận mã (kèm link) → nhập mã là vào. Hệ thống chỉ gửi mã cho email thuộc tên miền cho phép.
 
@@ -143,7 +157,7 @@ Sinh viên nhập email trường → nhận mã (kèm link) → nhập mã là 
 2. Khai báo biến môi trường theo `.env.example`:
    - `DATABASE_URL`: Supabase → *Connect* → **Transaction pooler** (cổng **6543**).
    - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (anon/publishable key), `SUPABASE_SERVICE_ROLE_KEY` (service_role/secret key – **chỉ** đặt ở Vercel, không bao giờ đưa vào mã phía trình duyệt).
-   - `LOGIN_METHODS`: `email` (chỉ mã email), `microsoft` hoặc `email,microsoft`.
+   - `LOGIN_METHODS`: `password` (mặc định, không cần đặt), có thể thêm `email` và/hoặc `microsoft`, ví dụ `password,microsoft`.
    - `APP_URL`, `QR_HMAC_SECRET` (`openssl rand -hex 32`), `CRON_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `PAYMENT_WEBHOOK_API_KEY` (nếu dùng SePay).
    - **Không** đặt `AUTH_MODE=dev` trên Vercel.
 3. `vercel.json` đặt máy chủ ở Singapore (`sin1`, gần Supabase) và cron hằng ngày 18:00 giờ VN gửi email nhắc thi ngày mai.

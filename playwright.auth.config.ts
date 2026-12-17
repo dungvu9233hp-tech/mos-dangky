@@ -22,13 +22,16 @@ export default defineConfig({
   webServer: [
     { command: "node tests/e2e-auth/mock-gotrue.mjs", url: `${AUTH}/auth/v1/.well-known/jwks.json`, reuseExistingServer: false },
     {
-      command: `npx next start -p ${PORT}`,
+      // build riêng (thư mục .next-auth) vì NEXT_PUBLIC_* được gắn cứng vào mã trình duyệt lúc build
+      command: `npx next build && npx next start -p ${PORT}`,
       url: `http://localhost:${PORT}/api/availability`,
       reuseExistingServer: false,
+      timeout: 300_000,
       env: {
+        NEXT_DIST_DIR: ".next-auth",
         APP_URL: `http://localhost:${PORT}`,
         AUTH_MODE: "supabase",
-        LOGIN_METHODS: "email,microsoft",
+        LOGIN_METHODS: "password,email,microsoft",
         NEXT_PUBLIC_SUPABASE_URL: AUTH,
         NEXT_PUBLIC_SUPABASE_ANON_KEY: "mock-anon-key",
         SUPABASE_SERVICE_ROLE_KEY: "mock-service-key",

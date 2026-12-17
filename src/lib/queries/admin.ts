@@ -309,3 +309,52 @@ export async function exportRows(claims: DbClaims, sessionIds: string[]) {
       order by s.starts_at, v.name, sj.sort_order, p.full_name`,
   );
 }
+
+export interface CandidateAccount {
+  id: string;
+  email: string;
+  full_name: string | null;
+  student_code: string | null;
+  role: string;
+  created_at: string;
+  created_ip: string | null;
+  created_user_agent: string | null;
+  last_login_at: string | null;
+  last_login_ip: string | null;
+  active_regs: number;
+  total_regs: number;
+}
+
+export async function findAccounts(claims: DbClaims, q: string): Promise<CandidateAccount[]> {
+  const term = q.trim().toLowerCase();
+  if (term.length < 3) return [];
+  await connection();
+  const rows = await withUser(
+    claims,
+    (tx) => tx`
+      select p.id, p.email, p.full_name, p.student_code, p.role, p.created_at, p.created_ip, p.created_user_agent,
+             p.last_login_at, p.last_login_ip,
+             (select count(*) from registrations r where r.user_id = p.id and r.status in ('held','pending_review','confirmed'))::int as active_regs,
+             (select count(*) from registrations r where r.user_id = p.id)::int as total_regs
+      from profiles p
+      where lower(p.email) like ${"%" + term + "%"} or p.student_code = ${term} or p.id_number = ${term.toUpperCase()}
+      order by p.created_at desc limit 20`,
+  );
+  return plain(rows) as unknown as CandidateAccount[];
+}
+
+/** Nhiều tài khoản thí sinh tạo từ cùng một địa chỉ IP – dấu hiệu tạo hàng loạt / dùng email người khác. */
+export async function suspiciousAccounts(claims: DbClaims, minCount = 3) {
+  await connection();
+  const rows = await withUser(
+    claims,
+    (tx) => tx`
+      select created_ip as ip, count(*)::int as n, min(created_at) as first_at, max(created_at) as last_at,
+             json_agg(json_build_object('id', id, 'email', email, 'full_name', full_name) order by created_at) as accounts
+      from profiles
+      where role = 'candidate' and created_ip is not null and created_ip <> ''
+      group by created_ip having count(*) >= ${minCount}
+      order by count(*) desc, max(created_at) desc limit 50`,
+  );
+  return plain(rows) as unknown as { ip: string; n: number; first_at: string; last_at: string; accounts: { id: string; email: string; full_name: string | null }[] }[];
+}

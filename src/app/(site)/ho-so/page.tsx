@@ -5,6 +5,8 @@ import { ProfileForm } from "@/components/profile-form";
 import { profileComplete, requireViewer } from "@/lib/auth";
 import { profileLocked } from "@/lib/queries/candidate";
 import { safeNext } from "@/lib/safe-next";
+import { env } from "@/lib/env";
+import { ChangePasswordForm } from "@/components/password-login";
 
 export const metadata: Metadata = { title: "Hồ sơ" };
 
@@ -28,6 +30,11 @@ async function ProfileContent({ searchParams }: { searchParams: SP }) {
       <Card>
         <ProfileForm profile={v.profile} locked={locked} next={next} />
       </Card>
+      {env().AUTH_MODE === "supabase" && env().LOGIN_METHODS.includes("password") && (
+        <Card title="Đổi mật khẩu" className="mt-5">
+          <ChangePasswordForm />
+        </Card>
+      )}
     </>
   );
 }

@@ -37,6 +37,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   LAST_SUPER_ADMIN: "Phải còn ít nhất một quản trị cấp cao.",
   FILE_TOO_LARGE: "Tệp quá lớn (tối đa 5 MB).",
   FILE_TYPE: "Chỉ chấp nhận ảnh JPG, PNG, WEBP hoặc PDF.",
+  HAS_ACTIVE_REGISTRATIONS: "Tài khoản đang có đăng ký chờ duyệt hoặc đã xác nhận – hãy xử lý (hủy/chuyển) trước khi thu hồi.",
+  HAS_PAYMENTS: "Tài khoản đã có giao dịch tiền (đã thanh toán/hoàn phí) – không thu hồi được để giữ lịch sử đối soát.",
   RATE_LIMITED: "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.",
 };
 

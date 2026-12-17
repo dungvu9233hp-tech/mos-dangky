@@ -5,11 +5,14 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1),
   APP_URL: z.string().url().default("http://localhost:3000"),
   AUTH_MODE: z.enum(["supabase", "dev"]).default("supabase"),
-  /** Cách đăng nhập hiển thị khi AUTH_MODE=supabase: "email", "microsoft" hoặc "email,microsoft" */
+  /** Cách đăng nhập khi AUTH_MODE=supabase, phân tách bằng dấu phẩy: "password" (email trường + mật khẩu),
+   *  "email" (mã gửi về email), "microsoft". Mặc định: password. */
   LOGIN_METHODS: z
     .string()
-    .default("email,microsoft")
-    .transform((v) => v.split(",").map((x) => x.trim().toLowerCase()).filter((x) => x === "email" || x === "microsoft")),
+    .default("password")
+    .transform((v) =>
+      v.split(",").map((x) => x.trim().toLowerCase()).filter((x) => x === "password" || x === "email" || x === "microsoft"),
+    ),
   DEV_LOGIN_SECRET: z.string().min(32).optional(),
   NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().optional(),

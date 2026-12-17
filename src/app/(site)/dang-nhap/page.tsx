@@ -8,6 +8,7 @@ import { safeNext } from "@/lib/safe-next";
 import { ERROR_MESSAGES } from "@/lib/errors";
 import { devLogin, signInWithMicrosoft } from "./actions";
 import { CodeLogin } from "@/components/code-login";
+import { PasswordLogin } from "@/components/password-login";
 
 export const metadata: Metadata = { title: "Đăng nhập" };
 
@@ -37,9 +38,13 @@ async function LoginBox({ searchParams }: { searchParams: SP }) {
       <div className="space-y-4">
         <p className="text-sm text-ink-2">
           Chỉ sinh viên Đại học Bách khoa Hà Nội được đăng ký.{" "}
-          {dev || methods.includes("email")
-            ? "Nhập email trường (@sis.hust.edu.vn) để nhận mã đăng nhập."
-            : "Dùng tài khoản Microsoft của trường (email @sis.hust.edu.vn)."}
+          {dev
+            ? "Nhập email trường (@sis.hust.edu.vn)."
+            : methods.includes("password")
+              ? "Lần đầu dùng: chọn Tạo tài khoản bằng email trường (@sis.hust.edu.vn)."
+              : methods.includes("email")
+                ? "Nhập email trường (@sis.hust.edu.vn) để nhận mã đăng nhập."
+                : "Dùng tài khoản Microsoft của trường (email @sis.hust.edu.vn)."}
         </p>
         {error && <Alert tone="danger">{error}</Alert>}
         {dev ? (
@@ -58,8 +63,19 @@ async function LoginBox({ searchParams }: { searchParams: SP }) {
           </form>
         ) : (
           <div className="space-y-4">
-            {methods.includes("email") && <CodeLogin next={next} />}
-            {methods.includes("email") && methods.includes("microsoft") && (
+            {methods.includes("password") && <PasswordLogin next={next} />}
+            {methods.includes("email") &&
+              (methods.includes("password") ? (
+                <details className="rounded-[var(--radius-bk)] border border-line p-3">
+                  <summary className="cursor-pointer text-sm font-semibold">Đăng nhập bằng mã gửi về email</summary>
+                  <div className="mt-3">
+                    <CodeLogin next={next} />
+                  </div>
+                </details>
+              ) : (
+                <CodeLogin next={next} />
+              ))}
+            {methods.includes("microsoft") && methods.length > 1 && (
               <div className="flex items-center gap-3 text-xs text-ink-2">
                 <span className="h-px flex-1 bg-line" />
                 hoặc

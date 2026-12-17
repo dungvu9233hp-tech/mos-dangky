@@ -14,7 +14,7 @@ export function AdminSidebar({ items }: { items: NavItem[] }) {
   return (
     <nav aria-label="Quản trị" className="flex gap-1 overflow-x-auto text-sm md:flex-col md:overflow-visible">
       {items.map((it) => {
-        const active = it.href === "/admin" ? path === "/admin" : path.startsWith(it.href);
+        const active = it.href === "/admin" ? path === "/admin" : path === it.href || path.startsWith(`${it.href}/`);
         return (
           <Link
             key={it.href}

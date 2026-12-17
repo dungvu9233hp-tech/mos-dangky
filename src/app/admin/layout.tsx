@@ -27,6 +27,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
     { href: "/admin/check-in", label: "Check-in" },
     ...(admin
       ? [
+          { href: "/admin/tai-khoan-thi-sinh", label: "Tài khoản thí sinh" },
           { href: "/admin/danh-muc", label: "Môn thi & phòng" },
           { href: "/admin/nhat-ky", label: "Nhật ký" },
           { href: "/admin/cau-hinh", label: "Cấu hình" },
